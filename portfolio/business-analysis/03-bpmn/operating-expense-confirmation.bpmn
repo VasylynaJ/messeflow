@@ -1,0 +1,284 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bioc="http://bpmn.io/schema/bpmn/biocolor/1.0" xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_OpexConfirm" targetNamespace="https://messeflow.example/portfolio/bpmn" exporter="bpmn-js (https://demo.bpmn.io)" exporterVersion="18.33.1">
+  <bpmn:collaboration id="Collaboration_OpexConfirm">
+    <bpmn:participant id="Pool_OpexConfirm" name="Operating Expense confirmation" processRef="Process_OpexConfirm" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_OpexConfirm" name="Confirm Operating Expense" isExecutable="false">
+    <bpmn:documentation>Observed API permits confirmation from PENDING_CONFIRMATION or PENDING_CLOSED_PERIOD_REVIEW and requires evidence. Other states are rejected. Expense confirmation does not itself approve/confirm shared allocation. OPEX contributes to confirmed totals only when status, period and any required latest allocation satisfy domain rules.</bpmn:documentation>
+    <bpmn:laneSet id="Lanes_OpexConfirm">
+      <bpmn:lane id="Lane_Opex_System" name="MesseFlow Operating Expense service">
+        <bpmn:flowNodeRef>O_Load</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>O_Exists</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>O_NotFound</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>O_EndNotFound</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>O_Status</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>O_Eligible</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>O_Evidence</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>O_EvidenceValid</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>O_Confirm</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>O_Allocation</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>O_SummaryEligible</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>O_Incomplete</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Opex_User" name="Expense reviewer (actor assignment assumed)">
+        <bpmn:flowNodeRef>O_Start</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>O_SelectEvidence</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>O_EndConflict</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>O_EndEvidenceError</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>O_EndDone</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="O_Start" name="Confirmation requested" />
+    <bpmn:userTask id="O_SelectEvidence" name="Select expense and provide evidence reference/description" />
+    <bpmn:serviceTask id="O_Load" name="Load expense" />
+    <bpmn:exclusiveGateway id="O_Exists" name="Expense exists?" />
+    <bpmn:serviceTask id="O_NotFound" name="Return 404 Not Found" />
+    <bpmn:endEvent id="O_EndNotFound" name="No state change" />
+    <bpmn:exclusiveGateway id="O_Status" name="Status is PENDING_CONFIRMATION or PENDING_CLOSED_PERIOD_REVIEW?" />
+    <bpmn:endEvent id="O_EndConflict" name="Invalid or repeated transition rejected" />
+    <bpmn:serviceTask id="O_Eligible" name="Validate eligible confirmation transition" />
+    <bpmn:serviceTask id="O_Evidence" name="Validate required nonblank evidence" />
+    <bpmn:exclusiveGateway id="O_EvidenceValid" name="Evidence valid?" />
+    <bpmn:endEvent id="O_EndEvidenceError" name="Validation error; no confirmation" />
+    <bpmn:serviceTask id="O_Confirm" name="Store evidence and set CONFIRMED_ELIGIBLE" />
+    <bpmn:serviceTask id="O_Allocation" name="Read current period coverage and latest allocation state" />
+    <bpmn:exclusiveGateway id="O_SummaryEligible" name="Period and required allocation eligible?" />
+    <bpmn:serviceTask id="O_Incomplete" name="Keep expense out of final OPEX total and expose incomplete/pending allocation state" />
+    <bpmn:endEvent id="O_EndDone" name="Confirmation transition completed; summary eligibility reported separately" />
+    <bpmn:sequenceFlow id="OF01" sourceRef="O_Start" targetRef="O_SelectEvidence" />
+    <bpmn:sequenceFlow id="OF02" sourceRef="O_SelectEvidence" targetRef="O_Load" />
+    <bpmn:sequenceFlow id="OF03" sourceRef="O_Load" targetRef="O_Exists" />
+    <bpmn:sequenceFlow id="OF04_yes" name="Yes" sourceRef="O_Exists" targetRef="O_Status" />
+    <bpmn:sequenceFlow id="OF05_no" name="No" sourceRef="O_Exists" targetRef="O_NotFound" />
+    <bpmn:sequenceFlow id="OF06" sourceRef="O_NotFound" targetRef="O_EndNotFound" />
+    <bpmn:sequenceFlow id="OF07_no" name="No" sourceRef="O_Status" targetRef="O_EndConflict" />
+    <bpmn:sequenceFlow id="OF08_yes" name="Yes" sourceRef="O_Status" targetRef="O_Eligible" />
+    <bpmn:sequenceFlow id="OF09" sourceRef="O_Eligible" targetRef="O_Evidence" />
+    <bpmn:sequenceFlow id="OF10" sourceRef="O_Evidence" targetRef="O_EvidenceValid" />
+    <bpmn:sequenceFlow id="OF11_no" name="No" sourceRef="O_EvidenceValid" targetRef="O_EndEvidenceError" />
+    <bpmn:sequenceFlow id="OF12_yes" name="Yes" sourceRef="O_EvidenceValid" targetRef="O_Confirm" />
+    <bpmn:sequenceFlow id="OF13" sourceRef="O_Confirm" targetRef="O_Allocation" />
+    <bpmn:sequenceFlow id="OF14" sourceRef="O_Allocation" targetRef="O_SummaryEligible" />
+    <bpmn:sequenceFlow id="OF15_yes" name="Yes" sourceRef="O_SummaryEligible" targetRef="O_EndDone" />
+    <bpmn:sequenceFlow id="OF16_no" name="No; remain incomplete/excluded" sourceRef="O_SummaryEligible" targetRef="O_Incomplete" />
+    <bpmn:sequenceFlow id="OF17" sourceRef="O_Incomplete" targetRef="O_EndDone" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_Rebuilt">
+    <bpmndi:BPMNPlane id="BPMNPlane_Rebuilt" bpmnElement="Collaboration_OpexConfirm">
+      <bpmndi:BPMNShape id="DI_Pool_OpexConfirm" bpmnElement="Pool_OpexConfirm" isHorizontal="true" bioc:stroke="#C9CDD3" bioc:fill="#F7F8FA">
+        <dc:Bounds x="160" y="80" width="3360" height="880" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_Lane_Opex_System" bpmnElement="Lane_Opex_System" isHorizontal="true" bioc:stroke="#C9CDD3" bioc:fill="#F7F8FA">
+        <dc:Bounds x="160" y="440" width="3360" height="440" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_Lane_Opex_User" bpmnElement="Lane_Opex_User" isHorizontal="true" bioc:stroke="#C9CDD3" bioc:fill="#F7F8FA">
+        <dc:Bounds x="160" y="80" width="3360" height="360" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_O_Start" bpmnElement="O_Start" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="280" y="320" width="60" height="60" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="279" y="380" width="63" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_O_SelectEvidence" bpmnElement="O_SelectEvidence" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="540" y="320" width="200" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_O_Load" bpmnElement="O_Load" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="800" y="520" width="200" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_O_Exists" bpmnElement="O_Exists" isMarkerVisible="true" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="1060" y="520" width="60" height="60" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1050" y="580" width="81" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_O_NotFound" bpmnElement="O_NotFound" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="1320" y="680" width="200" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_O_EndNotFound" bpmnElement="O_EndNotFound" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="1580" y="680" width="60" height="60" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1570" y="740" width="81" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_O_Status" bpmnElement="O_Status" isMarkerVisible="true" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="1320" y="520" width="60" height="60" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1306" y="580" width="88" height="80" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_O_EndConflict" bpmnElement="O_EndConflict" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="1580" y="320" width="60" height="60" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1567" y="380" width="87" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_O_Eligible" bpmnElement="O_Eligible" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="1580" y="520" width="200" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_O_Evidence" bpmnElement="O_Evidence" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="1840" y="520" width="200" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_O_EvidenceValid" bpmnElement="O_EvidenceValid" isMarkerVisible="true" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="2100" y="520" width="60" height="60" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2091" y="580" width="78" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_O_EndEvidenceError" bpmnElement="O_EndEvidenceError" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="2360" y="320" width="60" height="60" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2352" y="380" width="77" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_O_Confirm" bpmnElement="O_Confirm" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="2360" y="520" width="200" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_O_Allocation" bpmnElement="O_Allocation" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="2620" y="520" width="200" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_O_SummaryEligible" bpmnElement="O_SummaryEligible" isMarkerVisible="true" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="2880" y="520" width="60" height="60" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2865" y="580" width="90" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_O_Incomplete" bpmnElement="O_Incomplete" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="3140" y="520" width="200" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_O_EndDone" bpmnElement="O_EndDone" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="3140" y="320" width="60" height="60" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3127" y="380" width="86" height="80" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="DI_OF01" bpmnElement="OF01" bioc:stroke="#C65A5A">
+        <di:waypoint x="340" y="350" />
+        <di:waypoint x="360" y="350" />
+        <di:waypoint x="360" y="370" />
+        <di:waypoint x="540" y="370" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_OF02" bpmnElement="OF02" bioc:stroke="#C65A5A">
+        <di:waypoint x="740" y="370" />
+        <di:waypoint x="780" y="370" />
+        <di:waypoint x="780" y="570" />
+        <di:waypoint x="800" y="570" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_OF03" bpmnElement="OF03" bioc:stroke="#C65A5A">
+        <di:waypoint x="1000" y="570" />
+        <di:waypoint x="1020" y="570" />
+        <di:waypoint x="1020" y="600" />
+        <di:waypoint x="1160" y="600" />
+        <di:waypoint x="1160" y="550" />
+        <di:waypoint x="1120" y="550" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_OF04_yes" bpmnElement="OF04_yes" bioc:stroke="#C65A5A">
+        <di:waypoint x="1100" y="530" />
+        <di:waypoint x="1140" y="530" />
+        <di:waypoint x="1140" y="500" />
+        <di:waypoint x="1420" y="500" />
+        <di:waypoint x="1420" y="550" />
+        <di:waypoint x="1380" y="550" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1230" y="464" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_OF05_no" bpmnElement="OF05_no" bioc:stroke="#C65A5A">
+        <di:waypoint x="1100" y="570" />
+        <di:waypoint x="1140" y="570" />
+        <di:waypoint x="1140" y="730" />
+        <di:waypoint x="1320" y="730" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1028" y="613" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_OF06" bpmnElement="OF06" bioc:stroke="#C65A5A">
+        <di:waypoint x="1520" y="730" />
+        <di:waypoint x="1560" y="730" />
+        <di:waypoint x="1560" y="710" />
+        <di:waypoint x="1580" y="710" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_OF07_no" bpmnElement="OF07_no" bioc:stroke="#C65A5A">
+        <di:waypoint x="1360" y="530" />
+        <di:waypoint x="1400" y="530" />
+        <di:waypoint x="1400" y="350" />
+        <di:waypoint x="1580" y="350" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1288" y="430" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_OF08_yes" bpmnElement="OF08_yes" bioc:stroke="#C65A5A">
+        <di:waypoint x="1360" y="570" />
+        <di:waypoint x="1580" y="570" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1420" y="582" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_OF09" bpmnElement="OF09" bioc:stroke="#C65A5A">
+        <di:waypoint x="1780" y="570" />
+        <di:waypoint x="1840" y="570" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_OF10" bpmnElement="OF10" bioc:stroke="#C65A5A">
+        <di:waypoint x="2040" y="570" />
+        <di:waypoint x="2060" y="570" />
+        <di:waypoint x="2060" y="600" />
+        <di:waypoint x="2200" y="600" />
+        <di:waypoint x="2200" y="550" />
+        <di:waypoint x="2160" y="550" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_OF11_no" bpmnElement="OF11_no" bioc:stroke="#C65A5A">
+        <di:waypoint x="2140" y="530" />
+        <di:waypoint x="2340" y="530" />
+        <di:waypoint x="2340" y="350" />
+        <di:waypoint x="2360" y="350" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2190" y="494" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_OF12_yes" bpmnElement="OF12_yes" bioc:stroke="#C65A5A">
+        <di:waypoint x="2140" y="570" />
+        <di:waypoint x="2360" y="570" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2220" y="580" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_OF13" bpmnElement="OF13" bioc:stroke="#C65A5A">
+        <di:waypoint x="2560" y="570" />
+        <di:waypoint x="2620" y="570" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_OF14" bpmnElement="OF14" bioc:stroke="#C65A5A">
+        <di:waypoint x="2820" y="570" />
+        <di:waypoint x="2840" y="570" />
+        <di:waypoint x="2840" y="480" />
+        <di:waypoint x="2980" y="480" />
+        <di:waypoint x="2980" y="550" />
+        <di:waypoint x="2940" y="550" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_OF15_yes" bpmnElement="OF15_yes" bioc:stroke="#C65A5A">
+        <di:waypoint x="2920" y="530" />
+        <di:waypoint x="3120" y="530" />
+        <di:waypoint x="3120" y="350" />
+        <di:waypoint x="3140" y="350" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2970" y="494" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_OF16_no" bpmnElement="OF16_no" bioc:stroke="#C65A5A">
+        <di:waypoint x="2920" y="570" />
+        <di:waypoint x="3140" y="570" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2830" y="633" width="220" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_OF17" bpmnElement="OF17" bioc:stroke="#C65A5A">
+        <di:waypoint x="3240" y="620" />
+        <di:waypoint x="3240" y="640" />
+        <di:waypoint x="3360" y="640" />
+        <di:waypoint x="3360" y="300" />
+        <di:waypoint x="3120" y="300" />
+        <di:waypoint x="3120" y="350" />
+        <di:waypoint x="3140" y="350" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

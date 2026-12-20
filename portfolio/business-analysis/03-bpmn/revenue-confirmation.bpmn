@@ -1,0 +1,295 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bioc="http://bpmn.io/schema/bpmn/biocolor/1.0" xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_Revenue" targetNamespace="https://messeflow.example/portfolio/bpmn" exporter="bpmn-js (https://demo.bpmn.io)" exporterVersion="18.33.1">
+  <bpmn:collaboration id="Collaboration_Revenue">
+    <bpmn:participant id="Pool_Revenue" name="Revenue confirmation" processRef="Process_Revenue" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_Revenue" name="Confirm Revenue record" isExecutable="false">
+    <bpmn:documentation>Observed workflow endpoints are unauthenticated. Standard confirmation accepts only PENDING_CONFIRMATION. Closed-period confirmation is a separate route and accepts only Refund or Correction in PENDING_CLOSED_PERIOD_REVIEW. Both require nonblank evidence. Confirmed eligible records can enter confirmed summaries subject to service-period rules.</bpmn:documentation>
+    <bpmn:laneSet id="Lanes_Revenue">
+      <bpmn:lane id="Lane_Revenue_System" name="MesseFlow Revenue service">
+        <bpmn:flowNodeRef>R_CheckExists</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>R_GatewayExists</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>R_NotFound</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>R_EndNotFound</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>R_CheckStandard</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>R_CheckClosed</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>R_GatewayEvidence</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>R_InvalidEvidence</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>R_Confirm</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Revenue_User" name="Revenue reviewer (actor assignment assumed)">
+        <bpmn:flowNodeRef>R_Start</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>R_Select</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>R_GatewayStatus</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>R_SubmitStandard</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>R_SubmitClosed</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>R_EndConflict</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>R_EndInvalidEvidence</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>R_EndSuccess</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="R_Start" name="Confirmation requested" />
+    <bpmn:userTask id="R_Select" name="Select Revenue record and provide evidence reference/description" />
+    <bpmn:serviceTask id="R_CheckExists" name="Load Revenue record" />
+    <bpmn:exclusiveGateway id="R_GatewayExists" name="Record exists?" />
+    <bpmn:serviceTask id="R_NotFound" name="Return 404 Not Found" />
+    <bpmn:endEvent id="R_EndNotFound" name="No state change" />
+    <bpmn:exclusiveGateway id="R_GatewayStatus" name="Current status and transaction type?" />
+    <bpmn:userTask id="R_SubmitStandard" name="Request standard confirmation" />
+    <bpmn:serviceTask id="R_CheckStandard" name="Validate PENDING_CONFIRMATION transition" />
+    <bpmn:userTask id="R_SubmitClosed" name="Request closed-period adjustment confirmation" />
+    <bpmn:serviceTask id="R_CheckClosed" name="Validate Refund/Correction and PENDING_CLOSED_PERIOD_REVIEW" />
+    <bpmn:exclusiveGateway id="R_GatewayEvidence" name="Eligible route and nonblank evidence?" />
+    <bpmn:serviceTask id="R_InvalidEvidence" name="Return validation or conflict error" />
+    <bpmn:serviceTask id="R_Confirm" name="Store evidence and transition to CONFIRMED_ELIGIBLE" />
+    <bpmn:endEvent id="R_EndConflict" name="Rejected or already ineligible; no confirmation" />
+    <bpmn:endEvent id="R_EndInvalidEvidence" name="Evidence rejected; no confirmation" />
+    <bpmn:endEvent id="R_EndSuccess" name="Revenue confirmed; summary eligibility still follows period rules" />
+    <bpmn:sequenceFlow id="RF01" sourceRef="R_Start" targetRef="R_Select" />
+    <bpmn:sequenceFlow id="RF02" sourceRef="R_Select" targetRef="R_CheckExists" />
+    <bpmn:sequenceFlow id="RF03" sourceRef="R_CheckExists" targetRef="R_GatewayExists" />
+    <bpmn:sequenceFlow id="RF04_yes" name="Yes" sourceRef="R_GatewayExists" targetRef="R_GatewayStatus" />
+    <bpmn:sequenceFlow id="RF05_no" name="No" sourceRef="R_GatewayExists" targetRef="R_NotFound" />
+    <bpmn:sequenceFlow id="RF06" sourceRef="R_NotFound" targetRef="R_EndNotFound" />
+    <bpmn:sequenceFlow id="RF07_std" name="PENDING_CONFIRMATION" sourceRef="R_GatewayStatus" targetRef="R_SubmitStandard" />
+    <bpmn:sequenceFlow id="RF10_closed" name="Refund/Correction pending closed-period review" sourceRef="R_GatewayStatus" targetRef="R_SubmitClosed" />
+    <bpmn:sequenceFlow id="RF13_other" name="Any other status/type" sourceRef="R_GatewayStatus" targetRef="R_EndConflict" />
+    <bpmn:sequenceFlow id="RF08" sourceRef="R_SubmitStandard" targetRef="R_CheckStandard" />
+    <bpmn:sequenceFlow id="RF09" sourceRef="R_CheckStandard" targetRef="R_GatewayEvidence" />
+    <bpmn:sequenceFlow id="RF11" sourceRef="R_SubmitClosed" targetRef="R_CheckClosed" />
+    <bpmn:sequenceFlow id="RF12" sourceRef="R_CheckClosed" targetRef="R_GatewayEvidence" />
+    <bpmn:sequenceFlow id="RF14_valid" name="Yes" sourceRef="R_GatewayEvidence" targetRef="R_Confirm" />
+    <bpmn:sequenceFlow id="RF15_invalid" name="No" sourceRef="R_GatewayEvidence" targetRef="R_InvalidEvidence" />
+    <bpmn:sequenceFlow id="RF16_error" sourceRef="R_InvalidEvidence" targetRef="R_EndInvalidEvidence" />
+    <bpmn:sequenceFlow id="RF17" sourceRef="R_Confirm" targetRef="R_EndSuccess" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_Rebuilt">
+    <bpmndi:BPMNPlane id="BPMNPlane_Rebuilt" bpmnElement="Collaboration_Revenue">
+      <bpmndi:BPMNShape id="DI_Pool_Revenue" bpmnElement="Pool_Revenue" isHorizontal="true" bioc:stroke="#C9CDD3" bioc:fill="#F7F8FA">
+        <dc:Bounds x="160" y="80" width="2840" height="1120" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_Lane_Revenue_System" bpmnElement="Lane_Revenue_System" isHorizontal="true" bioc:stroke="#C9CDD3" bioc:fill="#F7F8FA">
+        <dc:Bounds x="160" y="680" width="2840" height="440" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_Lane_Revenue_User" bpmnElement="Lane_Revenue_User" isHorizontal="true" bioc:stroke="#C9CDD3" bioc:fill="#F7F8FA">
+        <dc:Bounds x="160" y="80" width="2840" height="600" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_R_Start" bpmnElement="R_Start" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="280" y="560" width="60" height="60" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="279" y="620" width="63" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_R_Select" bpmnElement="R_Select" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="540" y="560" width="200" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_R_CheckExists" bpmnElement="R_CheckExists" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="800" y="760" width="200" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_R_GatewayExists" bpmnElement="R_GatewayExists" isMarkerVisible="true" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="1060" y="760" width="60" height="60" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1054" y="820" width="73" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_R_NotFound" bpmnElement="R_NotFound" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="1320" y="760" width="200" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_R_EndNotFound" bpmnElement="R_EndNotFound" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="1580" y="760" width="60" height="60" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1570" y="820" width="81" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_R_GatewayStatus" bpmnElement="R_GatewayStatus" isMarkerVisible="true" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="1320" y="560" width="60" height="60" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1312" y="620" width="76" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_R_SubmitStandard" bpmnElement="R_SubmitStandard" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="1580" y="560" width="200" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_R_CheckStandard" bpmnElement="R_CheckStandard" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="1840" y="760" width="200" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_R_SubmitClosed" bpmnElement="R_SubmitClosed" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="1580" y="240" width="200" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_R_CheckClosed" bpmnElement="R_CheckClosed" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="1840" y="920" width="200" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_R_GatewayEvidence" bpmnElement="R_GatewayEvidence" isMarkerVisible="true" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="2100" y="760" width="60" height="60" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2097" y="820" width="67" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_R_InvalidEvidence" bpmnElement="R_InvalidEvidence" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="2360" y="920" width="200" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_R_Confirm" bpmnElement="R_Confirm" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="2360" y="760" width="200" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_R_EndConflict" bpmnElement="R_EndConflict" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="1580" y="400" width="60" height="60" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1568" y="460" width="85" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_R_EndInvalidEvidence" bpmnElement="R_EndInvalidEvidence" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="2620" y="400" width="60" height="60" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2620" y="460" width="60" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_R_EndSuccess" bpmnElement="R_EndSuccess" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="2620" y="560" width="60" height="60" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2605" y="620" width="90" height="66" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="DI_RF01" bpmnElement="RF01" bioc:stroke="#C65A5A">
+        <di:waypoint x="340" y="590" />
+        <di:waypoint x="360" y="590" />
+        <di:waypoint x="360" y="610" />
+        <di:waypoint x="540" y="610" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_RF02" bpmnElement="RF02" bioc:stroke="#C65A5A">
+        <di:waypoint x="740" y="610" />
+        <di:waypoint x="780" y="610" />
+        <di:waypoint x="780" y="810" />
+        <di:waypoint x="800" y="810" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_RF03" bpmnElement="RF03" bioc:stroke="#C65A5A">
+        <di:waypoint x="1000" y="810" />
+        <di:waypoint x="1020" y="810" />
+        <di:waypoint x="1020" y="840" />
+        <di:waypoint x="1160" y="840" />
+        <di:waypoint x="1160" y="790" />
+        <di:waypoint x="1120" y="790" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_RF04_yes" bpmnElement="RF04_yes" bioc:stroke="#C65A5A">
+        <di:waypoint x="1100" y="770" />
+        <di:waypoint x="1140" y="770" />
+        <di:waypoint x="1140" y="660" />
+        <di:waypoint x="1420" y="660" />
+        <di:waypoint x="1420" y="590" />
+        <di:waypoint x="1380" y="590" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1028" y="701" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_RF05_no" bpmnElement="RF05_no" bioc:stroke="#C65A5A">
+        <di:waypoint x="1100" y="810" />
+        <di:waypoint x="1320" y="810" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1180" y="820" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_RF06" bpmnElement="RF06" bioc:stroke="#C65A5A">
+        <di:waypoint x="1520" y="810" />
+        <di:waypoint x="1560" y="810" />
+        <di:waypoint x="1560" y="790" />
+        <di:waypoint x="1580" y="790" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_RF07_std" bpmnElement="RF07_std" bioc:stroke="#C65A5A">
+        <di:waypoint x="1360" y="570" />
+        <di:waypoint x="1560" y="570" />
+        <di:waypoint x="1560" y="610" />
+        <di:waypoint x="1580" y="610" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1380" y="660" width="140" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_RF08" bpmnElement="RF08" bioc:stroke="#C65A5A">
+        <di:waypoint x="1780" y="610" />
+        <di:waypoint x="1820" y="610" />
+        <di:waypoint x="1820" y="810" />
+        <di:waypoint x="1840" y="810" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_RF09" bpmnElement="RF09" bioc:stroke="#C65A5A">
+        <di:waypoint x="2040" y="810" />
+        <di:waypoint x="2060" y="810" />
+        <di:waypoint x="2060" y="740" />
+        <di:waypoint x="2180" y="740" />
+        <di:waypoint x="2180" y="770" />
+        <di:waypoint x="2140" y="770" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_RF10_closed" bpmnElement="RF10_closed" bioc:stroke="#C65A5A">
+        <di:waypoint x="1380" y="590" />
+        <di:waypoint x="1540" y="590" />
+        <di:waypoint x="1540" y="740" />
+        <di:waypoint x="1800" y="740" />
+        <di:waypoint x="1800" y="880" />
+        <di:waypoint x="2200" y="880" />
+        <di:waypoint x="2200" y="360" />
+        <di:waypoint x="1560" y="360" />
+        <di:waypoint x="1560" y="290" />
+        <di:waypoint x="1580" y="290" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1760" y="372" width="240" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_RF11" bpmnElement="RF11" bioc:stroke="#C65A5A">
+        <di:waypoint x="1780" y="290" />
+        <di:waypoint x="2220" y="290" />
+        <di:waypoint x="2220" y="900" />
+        <di:waypoint x="1820" y="900" />
+        <di:waypoint x="1820" y="970" />
+        <di:waypoint x="1840" y="970" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_RF12" bpmnElement="RF12" bioc:stroke="#C65A5A">
+        <di:waypoint x="2040" y="970" />
+        <di:waypoint x="2240" y="970" />
+        <di:waypoint x="2240" y="220" />
+        <di:waypoint x="1540" y="220" />
+        <di:waypoint x="1540" y="540" />
+        <di:waypoint x="2080" y="540" />
+        <di:waypoint x="2080" y="870" />
+        <di:waypoint x="2180" y="870" />
+        <di:waypoint x="2180" y="810" />
+        <di:waypoint x="2140" y="810" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_RF13_other" bpmnElement="RF13_other" bioc:stroke="#C65A5A">
+        <di:waypoint x="1360" y="610" />
+        <di:waypoint x="1400" y="610" />
+        <di:waypoint x="1400" y="430" />
+        <di:waypoint x="1580" y="430" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1228" y="510" width="160" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_RF14_valid" bpmnElement="RF14_valid" bioc:stroke="#C65A5A">
+        <di:waypoint x="2140" y="770" />
+        <di:waypoint x="2340" y="770" />
+        <di:waypoint x="2340" y="810" />
+        <di:waypoint x="2360" y="810" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2260" y="720" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_RF15_invalid" bpmnElement="RF15_invalid" bioc:stroke="#C65A5A">
+        <di:waypoint x="2140" y="810" />
+        <di:waypoint x="2320" y="810" />
+        <di:waypoint x="2320" y="970" />
+        <di:waypoint x="2360" y="970" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2332" y="880" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_RF16_error" bpmnElement="RF16_error" bioc:stroke="#C65A5A">
+        <di:waypoint x="2560" y="970" />
+        <di:waypoint x="2580" y="970" />
+        <di:waypoint x="2580" y="430" />
+        <di:waypoint x="2620" y="430" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_RF17" bpmnElement="RF17" bioc:stroke="#C65A5A">
+        <di:waypoint x="2560" y="810" />
+        <di:waypoint x="2600" y="810" />
+        <di:waypoint x="2600" y="590" />
+        <di:waypoint x="2620" y="590" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

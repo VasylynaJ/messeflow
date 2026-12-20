@@ -1,0 +1,404 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bioc="http://bpmn.io/schema/bpmn/biocolor/1.0" xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_Analytics" targetNamespace="https://messeflow.example/portfolio/bpmn" exporter="bpmn-js (https://demo.bpmn.io)" exporterVersion="18.33.1">
+  <bpmn:collaboration id="Collaboration_Analytics">
+    <bpmn:participant id="Pool_Analytics" name="Financial analytics and exhibition comparison" processRef="Process_Analytics" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_Analytics" name="Calculate and present financial analytics" isExecutable="false">
+    <bpmn:documentation>Backend reuses Revenue, OPEX and Financial Plan domain services. Only confirmed eligible records contribute to confirmed totals. Operating Profit is Revenue minus OPEX only when both inputs are COMPLETE. Financial Plan Achievement requires complete actual Operating Profit and a matching Approved plan; ambiguous matches require explicit selection. Charts display backend values; frontend does not calculate financial formulas. Historical baseline: €73,250 Revenue, €40,050 confirmed OPEX, €33,200 profit and 94.86% achievement before pending expenses. Current scenario: €1,200 pending confirmation and €800 pending allocation make OPEX incomplete; Operating Profit and achievement are unavailable/incomplete.</bpmn:documentation>
+    <bpmn:laneSet id="Lanes_Analytics">
+      <bpmn:lane id="Lane_Analytics_System" name="MesseFlow analytics service and frontend presentation">
+        <bpmn:flowNodeRef>N_Validate</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N_Valid</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N_Error</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N_Summaries</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N_Completeness</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N_ProfitGateway</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N_CalculateProfit</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N_PlanResolve</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N_PlanGateway</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N_Ambiguous</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N_AchievementGateway</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N_CalculateAchievement</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N_CompareGateway</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N_Comparison</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N_Warnings</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N_Present</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N_UnavailableAchievement</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N_UnavailableProfit</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Analytics_User" name="Event Manager (target-user assumption)">
+        <bpmn:flowNodeRef>N_Start</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N_Request</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N_EndInvalid</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N_ChoosePlan</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N_EndResponse</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="N_Start" name="Analytics requested" />
+    <bpmn:userTask id="N_Request" name="Select exhibition(s), exact dates, period type and optional plan ID" />
+    <bpmn:serviceTask id="N_Validate" name="Validate exhibition IDs, period bounds and period type" />
+    <bpmn:exclusiveGateway id="N_Valid" name="Request valid?" />
+    <bpmn:serviceTask id="N_Error" name="Return validation error" />
+    <bpmn:endEvent id="N_EndInvalid" name="No analytics result" />
+    <bpmn:serviceTask id="N_Summaries" name="Reuse domain summaries and resolve matching Approved plan(s)" />
+    <bpmn:serviceTask id="N_Completeness" name="Map confirmed, pending, incomplete and insufficient values" />
+    <bpmn:exclusiveGateway id="N_ProfitGateway" name="Revenue and OPEX both COMPLETE?" />
+    <bpmn:serviceTask id="N_CalculateProfit" name="Calculate Operating Profit = Revenue - Operating Expenses (OPEX)" />
+    <bpmn:serviceTask id="N_PlanResolve" name="Resolve plan: same exhibition and exact period; Approved only" />
+    <bpmn:exclusiveGateway id="N_PlanGateway" name="Plan resolution?" />
+    <bpmn:userTask id="N_ChoosePlan" name="Explicitly select one matching plan; resubmit analysis" />
+    <bpmn:serviceTask id="N_Ambiguous" name="Return AMBIGUOUS; do not select silently" />
+    <bpmn:exclusiveGateway id="N_AchievementGateway" name="Actual profit complete and plan uniquely resolved/selected?" />
+    <bpmn:serviceTask id="N_CalculateAchievement" name="Return backend achievement and planned-versus-actual/deviation measures" />
+    <bpmn:exclusiveGateway id="N_CompareGateway" name="Single exhibition or comparison request?" />
+    <bpmn:serviceTask id="N_Comparison" name="Aggregate supported comparison; retain exclusions and partial/incomplete status" />
+    <bpmn:serviceTask id="N_Warnings" name="Add warnings for differing periods, incomplete coverage or plan resolution" />
+    <bpmn:serviceTask id="N_Present" name="Return DTO; frontend renders backend-fed metrics and charts" />
+    <bpmn:endEvent id="N_EndResponse" name="Results, completeness and warnings presented" />
+    <bpmn:sequenceFlow id="NF01" sourceRef="N_Start" targetRef="N_Request" />
+    <bpmn:sequenceFlow id="NF15" name="Resubmit with explicit plan ID" sourceRef="N_ChoosePlan" targetRef="N_Request" />
+    <bpmn:sequenceFlow id="NF02" sourceRef="N_Request" targetRef="N_Validate" />
+    <bpmn:sequenceFlow id="NF03" sourceRef="N_Validate" targetRef="N_Valid" />
+    <bpmn:sequenceFlow id="NF04_no" name="No" sourceRef="N_Valid" targetRef="N_Error" />
+    <bpmn:sequenceFlow id="NF06_yes" name="Yes" sourceRef="N_Valid" targetRef="N_Summaries" />
+    <bpmn:sequenceFlow id="NF05" sourceRef="N_Error" targetRef="N_EndInvalid" />
+    <bpmn:sequenceFlow id="NF07" sourceRef="N_Summaries" targetRef="N_Completeness" />
+    <bpmn:sequenceFlow id="NF08" sourceRef="N_Completeness" targetRef="N_ProfitGateway" />
+    <bpmn:sequenceFlow id="NF09_yes" name="Yes" sourceRef="N_ProfitGateway" targetRef="N_CalculateProfit" />
+    <bpmn:sequenceFlow id="NF10_no" name="No; preserve incomplete/insufficient status" sourceRef="N_ProfitGateway" targetRef="N_UnavailableProfit" />
+    <bpmn:sequenceFlow id="NF11a" sourceRef="N_CalculateProfit" targetRef="N_PlanResolve" />
+    <bpmn:sequenceFlow id="NF11b" sourceRef="N_UnavailableProfit" targetRef="N_PlanResolve" />
+    <bpmn:sequenceFlow id="NF12" sourceRef="N_PlanResolve" targetRef="N_PlanGateway" />
+    <bpmn:sequenceFlow id="NF13_ambiguous" name="Multiple matches without selected plan" sourceRef="N_PlanGateway" targetRef="N_Ambiguous" />
+    <bpmn:sequenceFlow id="NF16_resolved" name="Unique matching plan or valid explicit selection" sourceRef="N_PlanGateway" targetRef="N_AchievementGateway" />
+    <bpmn:sequenceFlow id="NF17_none" name="No matching Approved plan" sourceRef="N_PlanGateway" targetRef="N_UnavailableAchievement" />
+    <bpmn:sequenceFlow id="NF14" sourceRef="N_Ambiguous" targetRef="N_ChoosePlan" />
+    <bpmn:sequenceFlow id="NF18_yes" name="Yes" sourceRef="N_AchievementGateway" targetRef="N_CalculateAchievement" />
+    <bpmn:sequenceFlow id="NF19_no" name="No" sourceRef="N_AchievementGateway" targetRef="N_UnavailableAchievement" />
+    <bpmn:sequenceFlow id="NF20a" sourceRef="N_CalculateAchievement" targetRef="N_CompareGateway" />
+    <bpmn:sequenceFlow id="NF20b" sourceRef="N_UnavailableAchievement" targetRef="N_CompareGateway" />
+    <bpmn:sequenceFlow id="NF21_single" name="Single" sourceRef="N_CompareGateway" targetRef="N_Present" />
+    <bpmn:sequenceFlow id="NF22_multiple" name="Multiple exhibitions" sourceRef="N_CompareGateway" targetRef="N_Comparison" />
+    <bpmn:sequenceFlow id="NF23" sourceRef="N_Comparison" targetRef="N_Warnings" />
+    <bpmn:sequenceFlow id="NF24" sourceRef="N_Warnings" targetRef="N_Present" />
+    <bpmn:sequenceFlow id="NF25" sourceRef="N_Present" targetRef="N_EndResponse" />
+    <bpmn:serviceTask id="N_UnavailableAchievement" name="Return unavailable achievement (for example ACTUAL_INCOMPLETE, NO_DATA or PERIOD_MISMATCH)" />
+    <bpmn:serviceTask id="N_UnavailableProfit" name="Return null Operating Profit with INCOMPLETE or INSUFFICIENT_DATA state" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_Rebuilt">
+    <bpmndi:BPMNPlane id="BPMNPlane_Rebuilt" bpmnElement="Collaboration_Analytics">
+      <bpmndi:BPMNShape id="DI_Pool_Analytics" bpmnElement="Pool_Analytics" isHorizontal="true" bioc:stroke="#C9CDD3" bioc:fill="#F7F8FA">
+        <dc:Bounds x="160" y="80" width="3880" height="1040" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_Lane_Analytics_User" bpmnElement="Lane_Analytics_User" isHorizontal="true" bioc:stroke="#C9CDD3" bioc:fill="#F7F8FA">
+        <dc:Bounds x="160" y="80" width="3880" height="360" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_Lane_Analytics_System" bpmnElement="Lane_Analytics_System" isHorizontal="true" bioc:stroke="#C9CDD3" bioc:fill="#F7F8FA">
+        <dc:Bounds x="160" y="440" width="3880" height="600" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_N_Start" bpmnElement="N_Start" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="280" y="320" width="60" height="60" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="286" y="380" width="49" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_N_Request" bpmnElement="N_Request" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="540" y="320" width="200" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_N_Validate" bpmnElement="N_Validate" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="800" y="520" width="200" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_N_Valid" bpmnElement="N_Valid" isMarkerVisible="true" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="1060" y="520" width="60" height="60" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1054" y="580" width="73" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_N_Error" bpmnElement="N_Error" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="1320" y="520" width="200" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_N_EndInvalid" bpmnElement="N_EndInvalid" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="1580" y="320" width="60" height="60" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1565" y="380" width="90" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_N_Summaries" bpmnElement="N_Summaries" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="1320" y="680" width="200" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_N_Completeness" bpmnElement="N_Completeness" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="1580" y="520" width="200" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_N_ProfitGateway" bpmnElement="N_ProfitGateway" isMarkerVisible="true" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="1840" y="520" width="60" height="60" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1837" y="580" width="67" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_N_CalculateProfit" bpmnElement="N_CalculateProfit" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="2100" y="520" width="200" height="160" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_N_PlanResolve" bpmnElement="N_PlanResolve" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="2360" y="520" width="200" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_N_PlanGateway" bpmnElement="N_PlanGateway" isMarkerVisible="true" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="2620" y="520" width="60" height="60" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2611" y="580" width="79" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_N_ChoosePlan" bpmnElement="N_ChoosePlan" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="3140" y="320" width="200" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_N_Ambiguous" bpmnElement="N_Ambiguous" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="2880" y="520" width="200" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_N_AchievementGateway" bpmnElement="N_AchievementGateway" isMarkerVisible="true" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="2880" y="680" width="60" height="60" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2865" y="740" width="90" height="66" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_N_CalculateAchievement" bpmnElement="N_CalculateAchievement" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="3140" y="520" width="200" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_N_CompareGateway" bpmnElement="N_CompareGateway" isMarkerVisible="true" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="3140" y="680" width="60" height="60" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3130" y="740" width="81" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_N_Comparison" bpmnElement="N_Comparison" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="3400" y="680" width="200" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_N_Warnings" bpmnElement="N_Warnings" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="3660" y="520" width="200" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_N_Present" bpmnElement="N_Present" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="3400" y="520" width="200" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_N_EndResponse" bpmnElement="N_EndResponse" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="3660" y="320" width="60" height="60" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3645" y="380" width="90" height="53" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_N_UnavailableAchievement" bpmnElement="N_UnavailableAchievement" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="2780" y="960" width="200" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_N_UnavailableProfit" bpmnElement="N_UnavailableProfit" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="2100" y="720" width="200" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="DI_NF01" bpmnElement="NF01" bioc:stroke="#C65A5A">
+        <di:waypoint x="340" y="350" />
+        <di:waypoint x="360" y="350" />
+        <di:waypoint x="360" y="370" />
+        <di:waypoint x="540" y="370" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_NF15" bpmnElement="NF15" bioc:stroke="#C65A5A">
+        <di:waypoint x="3240" y="420" />
+        <di:waypoint x="3240" y="440" />
+        <di:waypoint x="3360" y="440" />
+        <di:waypoint x="3360" y="300" />
+        <di:waypoint x="260" y="300" />
+        <di:waypoint x="260" y="440" />
+        <di:waypoint x="640" y="440" />
+        <di:waypoint x="640" y="420" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3372" y="350" width="220" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_NF02" bpmnElement="NF02" bioc:stroke="#C65A5A">
+        <di:waypoint x="740" y="370" />
+        <di:waypoint x="780" y="370" />
+        <di:waypoint x="780" y="570" />
+        <di:waypoint x="800" y="570" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_NF03" bpmnElement="NF03" bioc:stroke="#C65A5A">
+        <di:waypoint x="1000" y="570" />
+        <di:waypoint x="1020" y="570" />
+        <di:waypoint x="1020" y="600" />
+        <di:waypoint x="1160" y="600" />
+        <di:waypoint x="1160" y="550" />
+        <di:waypoint x="1120" y="550" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_NF04_no" bpmnElement="NF04_no" bioc:stroke="#C65A5A">
+        <di:waypoint x="1100" y="530" />
+        <di:waypoint x="1300" y="530" />
+        <di:waypoint x="1300" y="570" />
+        <di:waypoint x="1320" y="570" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1150" y="494" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_NF06_yes" bpmnElement="NF06_yes" bioc:stroke="#C65A5A">
+        <di:waypoint x="1100" y="570" />
+        <di:waypoint x="1140" y="570" />
+        <di:waypoint x="1140" y="730" />
+        <di:waypoint x="1320" y="730" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1040" y="613" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_NF05" bpmnElement="NF05" bioc:stroke="#C65A5A">
+        <di:waypoint x="1520" y="570" />
+        <di:waypoint x="1540" y="570" />
+        <di:waypoint x="1540" y="350" />
+        <di:waypoint x="1580" y="350" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_NF07" bpmnElement="NF07" bioc:stroke="#C65A5A">
+        <di:waypoint x="1520" y="730" />
+        <di:waypoint x="1560" y="730" />
+        <di:waypoint x="1560" y="570" />
+        <di:waypoint x="1580" y="570" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_NF08" bpmnElement="NF08" bioc:stroke="#C65A5A">
+        <di:waypoint x="1780" y="570" />
+        <di:waypoint x="1800" y="570" />
+        <di:waypoint x="1800" y="470" />
+        <di:waypoint x="1940" y="470" />
+        <di:waypoint x="1940" y="550" />
+        <di:waypoint x="1900" y="550" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_NF09_yes" bpmnElement="NF09_yes" bioc:stroke="#C65A5A">
+        <di:waypoint x="1880" y="530" />
+        <di:waypoint x="2080" y="530" />
+        <di:waypoint x="2080" y="600" />
+        <di:waypoint x="2100" y="600" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1930" y="494" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_NF10_no" bpmnElement="NF10_no" bioc:stroke="#C65A5A">
+        <di:waypoint x="1880" y="570" />
+        <di:waypoint x="1980" y="570" />
+        <di:waypoint x="1980" y="770" />
+        <di:waypoint x="2100" y="770" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1740" y="640" width="240" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_NF11a" bpmnElement="NF11a" bioc:stroke="#C65A5A">
+        <di:waypoint x="2300" y="600" />
+        <di:waypoint x="2340" y="600" />
+        <di:waypoint x="2340" y="570" />
+        <di:waypoint x="2360" y="570" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_NF11b" bpmnElement="NF11b" bioc:stroke="#C65A5A">
+        <di:waypoint x="2300" y="770" />
+        <di:waypoint x="2340" y="770" />
+        <di:waypoint x="2340" y="590" />
+        <di:waypoint x="2360" y="590" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_NF12" bpmnElement="NF12" bioc:stroke="#C65A5A">
+        <di:waypoint x="2560" y="570" />
+        <di:waypoint x="2580" y="570" />
+        <di:waypoint x="2580" y="600" />
+        <di:waypoint x="2720" y="600" />
+        <di:waypoint x="2720" y="550" />
+        <di:waypoint x="2680" y="550" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_NF13_ambiguous" bpmnElement="NF13_ambiguous" bioc:stroke="#C65A5A">
+        <di:waypoint x="2660" y="530" />
+        <di:waypoint x="2860" y="530" />
+        <di:waypoint x="2860" y="570" />
+        <di:waypoint x="2880" y="570" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2650" y="503" width="240" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_NF16_resolved" bpmnElement="NF16_resolved" bioc:stroke="#C65A5A">
+        <di:waypoint x="2680" y="550" />
+        <di:waypoint x="2840" y="550" />
+        <di:waypoint x="2840" y="660" />
+        <di:waypoint x="2980" y="660" />
+        <di:waypoint x="2980" y="710" />
+        <di:waypoint x="2940" y="710" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2710" y="803" width="240" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_NF17_none" bpmnElement="NF17_none" bioc:stroke="#C65A5A">
+        <di:waypoint x="2660" y="570" />
+        <di:waypoint x="2700" y="570" />
+        <di:waypoint x="2700" y="1010" />
+        <di:waypoint x="2780" y="1010" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2508" y="779" width="180" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_NF14" bpmnElement="NF14" bioc:stroke="#C65A5A">
+        <di:waypoint x="3080" y="570" />
+        <di:waypoint x="3120" y="570" />
+        <di:waypoint x="3120" y="370" />
+        <di:waypoint x="3140" y="370" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_NF18_yes" bpmnElement="NF18_yes" bioc:stroke="#C65A5A">
+        <di:waypoint x="2920" y="690" />
+        <di:waypoint x="3120" y="690" />
+        <di:waypoint x="3120" y="570" />
+        <di:waypoint x="3140" y="570" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3000" y="640" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_NF19_no" bpmnElement="NF19_no" bioc:stroke="#C65A5A">
+        <di:waypoint x="2920" y="730" />
+        <di:waypoint x="2960" y="730" />
+        <di:waypoint x="2960" y="820" />
+        <di:waypoint x="2880" y="820" />
+        <di:waypoint x="2880" y="960" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2972" y="760" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_NF20a" bpmnElement="NF20a" bioc:stroke="#C65A5A">
+        <di:waypoint x="3240" y="620" />
+        <di:waypoint x="3240" y="640" />
+        <di:waypoint x="3220" y="640" />
+        <di:waypoint x="3220" y="690" />
+        <di:waypoint x="3180" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_NF20b" bpmnElement="NF20b" bioc:stroke="#C65A5A">
+        <di:waypoint x="2980" y="1010" />
+        <di:waypoint x="3220" y="1010" />
+        <di:waypoint x="3220" y="730" />
+        <di:waypoint x="3180" y="730" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_NF21_single" bpmnElement="NF21_single" bioc:stroke="#C65A5A">
+        <di:waypoint x="3180" y="690" />
+        <di:waypoint x="3380" y="690" />
+        <di:waypoint x="3380" y="570" />
+        <di:waypoint x="3400" y="570" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3230" y="654" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_NF22_multiple" bpmnElement="NF22_multiple" bioc:stroke="#C65A5A">
+        <di:waypoint x="3180" y="730" />
+        <di:waypoint x="3400" y="730" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3240" y="740" width="140" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_NF23" bpmnElement="NF23" bioc:stroke="#C65A5A">
+        <di:waypoint x="3600" y="730" />
+        <di:waypoint x="3620" y="730" />
+        <di:waypoint x="3620" y="570" />
+        <di:waypoint x="3660" y="570" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_NF24" bpmnElement="NF24" bioc:stroke="#C65A5A">
+        <di:waypoint x="3760" y="620" />
+        <di:waypoint x="3760" y="640" />
+        <di:waypoint x="3500" y="640" />
+        <di:waypoint x="3500" y="620" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_NF25" bpmnElement="NF25" bioc:stroke="#C65A5A">
+        <di:waypoint x="3600" y="570" />
+        <di:waypoint x="3620" y="570" />
+        <di:waypoint x="3620" y="350" />
+        <di:waypoint x="3660" y="350" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

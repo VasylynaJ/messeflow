@@ -1,0 +1,399 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bioc="http://bpmn.io/schema/bpmn/biocolor/1.0" xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_Import" targetNamespace="https://messeflow.example/portfolio/bpmn" exporter="bpmn-js (https://demo.bpmn.io)" exporterVersion="18.33.1">
+  <bpmn:collaboration id="Collaboration_Import">
+    <bpmn:participant id="Pool_Import" name="MesseFlow controlled workbook import" processRef="Process_Import" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_Import" name="Controlled financial workbook import" isExecutable="false">
+    <bpmn:documentation>Observed MVP workflow. Exactly four sheets are required: Exhibition, Revenue, Operating Expenses, Financial Plan. Required headers are Exhibition: Exhibition ID, Exhibition Name; Revenue and Operating Expenses: Transaction ID, Transaction Type, Description, Category, Amount, Service Start Date, Service End Date, Customer, Partner, Supplier, Original Transaction ID, Correction Reason, Other Explanation; Financial Plan: Plan ID, Planned Revenue, Planned Operating Expenses, Plan Period Start, Plan Period End. The Exhibition sheet has one nonempty row identifying a supported catalogue code and exact name. Import confirmation is separate from financial confirmation. All portfolio workbook data is synthetic.</bpmn:documentation>
+    <bpmn:laneSet id="Lanes_Import">
+      <bpmn:lane id="Lane_Import_System" name="MesseFlow import service">
+        <bpmn:flowNodeRef>Task_CheckFile</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_FileOK</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ReportFileError</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_FileRejected</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ParseValidate</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_CreatePreview</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Revalidate</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_MarkExcluded</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_RejectSelection</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_PersistSelected</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_CancelBatch</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_Confirmed</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_Cancelled</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_ValidSelection</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Import_User" name="Workbook preparer / reviewer (assumed actor)">
+        <bpmn:flowNodeRef>Start_Import</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Upload</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Review</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_ReviewAction</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Correct</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Exclude</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_SelectConfirm</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Cancel</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_UserDone</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Start_Import" name="Import requested" />
+    <bpmn:userTask id="Task_Upload" name="Upload .xlsx workbook" />
+    <bpmn:serviceTask id="Task_CheckFile" name="Check extension, file content and workbook structure" />
+    <bpmn:exclusiveGateway id="Gateway_FileOK" name="File and required structure acceptable?" />
+    <bpmn:serviceTask id="Task_ReportFileError" name="Return upload or workbook-level validation error" />
+    <bpmn:endEvent id="End_FileRejected" name="Rejected before preview" />
+    <bpmn:serviceTask id="Task_ParseValidate" name="Parse required sheets, headers, exhibition identity and financial rows" />
+    <bpmn:serviceTask id="Task_CreatePreview" name="Create PREVIEW_READY batch and classify rows VALID, INVALID, DUPLICATE, CONFLICT" />
+    <bpmn:userTask id="Task_Review" name="Review preview, row errors and duplicate/conflict states" />
+    <bpmn:exclusiveGateway id="Gateway_ReviewAction" name="Reviewer action?" />
+    <bpmn:userTask id="Task_Correct" name="Correct INVALID row: Description, Category, Amount, service dates, Customer, Partner, Supplier or Correction Reason" />
+    <bpmn:serviceTask id="Task_Revalidate" name="Revalidate and reclassify corrected row" />
+    <bpmn:userTask id="Task_Exclude" name="Exclude an eligible preview row" />
+    <bpmn:serviceTask id="Task_MarkExcluded" name="Mark row EXCLUDED; exclude it from duplicate grouping" />
+    <bpmn:userTask id="Task_SelectConfirm" name="Select rows shown as VALID and request batch confirmation" />
+    <bpmn:serviceTask id="Task_RejectSelection" name="Return batch confirmation validation error" />
+    <bpmn:serviceTask id="Task_PersistSelected" name="Persist selected Revenue/OPEX as PENDING_CONFIRMATION and plans as DRAFT; do not overwrite existing records" />
+    <bpmn:userTask id="Task_Cancel" name="Cancel open preview batch" />
+    <bpmn:serviceTask id="Task_CancelBatch" name="Set batch CANCELLED" />
+    <bpmn:endEvent id="End_Confirmed" name="Batch CONFIRMED; financial records retain their own states" />
+    <bpmn:endEvent id="End_Cancelled" name="Batch cancelled" />
+    <bpmn:endEvent id="End_UserDone" name="Reviewer finished preview action" />
+    <bpmn:exclusiveGateway id="Gateway_ValidSelection" name="Non-empty selection contains only VALID rows?" />
+    <bpmn:sequenceFlow id="F01" sourceRef="Start_Import" targetRef="Task_Upload" />
+    <bpmn:sequenceFlow id="F02" sourceRef="Task_Upload" targetRef="Task_CheckFile" />
+    <bpmn:sequenceFlow id="F03" sourceRef="Task_CheckFile" targetRef="Gateway_FileOK" />
+    <bpmn:sequenceFlow id="F04_bad" name="No" sourceRef="Gateway_FileOK" targetRef="Task_ReportFileError" />
+    <bpmn:sequenceFlow id="F06_good" name="Yes" sourceRef="Gateway_FileOK" targetRef="Task_ParseValidate" />
+    <bpmn:sequenceFlow id="F05_bad" sourceRef="Task_ReportFileError" targetRef="End_FileRejected" />
+    <bpmn:sequenceFlow id="F07" sourceRef="Task_ParseValidate" targetRef="Task_CreatePreview" />
+    <bpmn:sequenceFlow id="F08" sourceRef="Task_CreatePreview" targetRef="Task_Review" />
+    <bpmn:sequenceFlow id="F12" sourceRef="Task_Revalidate" targetRef="Task_Review" />
+    <bpmn:sequenceFlow id="F15" sourceRef="Task_MarkExcluded" targetRef="Task_Review" />
+    <bpmn:sequenceFlow id="F19_loop" sourceRef="Task_RejectSelection" targetRef="Task_Review" />
+    <bpmn:sequenceFlow id="F09" sourceRef="Task_Review" targetRef="Gateway_ReviewAction" />
+    <bpmn:sequenceFlow id="F10_correct" name="Correct INVALID row" sourceRef="Gateway_ReviewAction" targetRef="Task_Correct" />
+    <bpmn:sequenceFlow id="F13_exclude" name="Exclude eligible row" sourceRef="Gateway_ReviewAction" targetRef="Task_Exclude" />
+    <bpmn:sequenceFlow id="F16_confirm" name="Confirm selection" sourceRef="Gateway_ReviewAction" targetRef="Task_SelectConfirm" />
+    <bpmn:sequenceFlow id="F22_cancel" name="Cancel" sourceRef="Gateway_ReviewAction" targetRef="Task_Cancel" />
+    <bpmn:sequenceFlow id="F25_finish" name="Finish without confirmation" sourceRef="Gateway_ReviewAction" targetRef="End_UserDone" />
+    <bpmn:sequenceFlow id="F11" sourceRef="Task_Correct" targetRef="Task_Revalidate" />
+    <bpmn:sequenceFlow id="F14" sourceRef="Task_Exclude" targetRef="Task_MarkExcluded" />
+    <bpmn:sequenceFlow id="F17" sourceRef="Task_SelectConfirm" targetRef="Gateway_ValidSelection" />
+    <bpmn:sequenceFlow id="F18_no" name="No" sourceRef="Gateway_ValidSelection" targetRef="Task_RejectSelection" />
+    <bpmn:sequenceFlow id="F20_yes" name="Yes" sourceRef="Gateway_ValidSelection" targetRef="Task_PersistSelected" />
+    <bpmn:sequenceFlow id="F21" sourceRef="Task_PersistSelected" targetRef="End_Confirmed" />
+    <bpmn:sequenceFlow id="F23" sourceRef="Task_Cancel" targetRef="Task_CancelBatch" />
+    <bpmn:sequenceFlow id="F24" sourceRef="Task_CancelBatch" targetRef="End_Cancelled" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_Rebuilt">
+    <bpmndi:BPMNPlane id="BPMNPlane_Rebuilt" bpmnElement="Collaboration_Import">
+      <bpmndi:BPMNShape id="DI_Pool_Import" bpmnElement="Pool_Import" isHorizontal="true" bioc:stroke="#C9CDD3" bioc:fill="#F7F8FA">
+        <dc:Bounds x="160" y="80" width="3360" height="1760" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_Lane_Import_System" bpmnElement="Lane_Import_System" isHorizontal="true" bioc:stroke="#C9CDD3" bioc:fill="#F7F8FA">
+        <dc:Bounds x="160" y="1000" width="3360" height="760" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_Lane_Import_User" bpmnElement="Lane_Import_User" isHorizontal="true" bioc:stroke="#C9CDD3" bioc:fill="#F7F8FA">
+        <dc:Bounds x="160" y="80" width="3360" height="920" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_Start_Import" bpmnElement="Start_Import" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="280" y="880" width="60" height="60" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="268" y="940" width="84" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_Task_Upload" bpmnElement="Task_Upload" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="540" y="880" width="200" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_Task_CheckFile" bpmnElement="Task_CheckFile" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="800" y="1080" width="200" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_Gateway_FileOK" bpmnElement="Gateway_FileOK" isMarkerVisible="true" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="1060" y="1080" width="60" height="60" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1049" y="1140" width="83" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_Task_ReportFileError" bpmnElement="Task_ReportFileError" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="1320" y="1080" width="200" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_End_FileRejected" bpmnElement="End_FileRejected" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="1580" y="1080" width="60" height="60" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1571" y="1140" width="78" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_Task_ParseValidate" bpmnElement="Task_ParseValidate" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="1320" y="1240" width="200" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_Task_CreatePreview" bpmnElement="Task_CreatePreview" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="1580" y="1240" width="200" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_Task_Review" bpmnElement="Task_Review" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="1840" y="880" width="200" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_Gateway_ReviewAction" bpmnElement="Gateway_ReviewAction" isMarkerVisible="true" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="2100" y="880" width="60" height="60" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2088" y="940" width="85" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_Task_Correct" bpmnElement="Task_Correct" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="2360" y="880" width="200" height="120" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_Task_Revalidate" bpmnElement="Task_Revalidate" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="2620" y="1080" width="200" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_Task_Exclude" bpmnElement="Task_Exclude" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="2360" y="560" width="200" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_Task_MarkExcluded" bpmnElement="Task_MarkExcluded" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="2620" y="1240" width="200" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_Task_SelectConfirm" bpmnElement="Task_SelectConfirm" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="2360" y="400" width="200" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_Task_RejectSelection" bpmnElement="Task_RejectSelection" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="2880" y="1240" width="200" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_Task_PersistSelected" bpmnElement="Task_PersistSelected" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="2880" y="1080" width="200" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_Task_Cancel" bpmnElement="Task_Cancel" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="2360" y="240" width="200" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_Task_CancelBatch" bpmnElement="Task_CancelBatch" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="2620" y="1560" width="200" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_End_Confirmed" bpmnElement="End_Confirmed" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="3140" y="1080" width="60" height="60" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3130" y="1140" width="81" height="66" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_End_Cancelled" bpmnElement="End_Cancelled" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="2880" y="1400" width="60" height="60" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2871" y="1460" width="78" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_End_UserDone" bpmnElement="End_UserDone" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="2360" y="720" width="60" height="60" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2347" y="780" width="87" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_Gateway_ValidSelection" bpmnElement="Gateway_ValidSelection" isMarkerVisible="true" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="2560" y="1370" width="60" height="60" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2557" y="1433" width="65" height="53" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="DI_F01" bpmnElement="F01" bioc:stroke="#C65A5A">
+        <di:waypoint x="340" y="910" />
+        <di:waypoint x="360" y="910" />
+        <di:waypoint x="360" y="930" />
+        <di:waypoint x="540" y="930" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_F02" bpmnElement="F02" bioc:stroke="#C65A5A">
+        <di:waypoint x="740" y="930" />
+        <di:waypoint x="780" y="930" />
+        <di:waypoint x="780" y="1130" />
+        <di:waypoint x="800" y="1130" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_F03" bpmnElement="F03" bioc:stroke="#C65A5A">
+        <di:waypoint x="1000" y="1130" />
+        <di:waypoint x="1020" y="1130" />
+        <di:waypoint x="1020" y="1040" />
+        <di:waypoint x="1160" y="1040" />
+        <di:waypoint x="1160" y="1110" />
+        <di:waypoint x="1120" y="1110" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_F04_bad" bpmnElement="F04_bad" bioc:stroke="#C65A5A">
+        <di:waypoint x="1100" y="1090" />
+        <di:waypoint x="1300" y="1090" />
+        <di:waypoint x="1300" y="1130" />
+        <di:waypoint x="1320" y="1130" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1150" y="1054" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_F05_bad" bpmnElement="F05_bad" bioc:stroke="#C65A5A">
+        <di:waypoint x="1520" y="1130" />
+        <di:waypoint x="1560" y="1130" />
+        <di:waypoint x="1560" y="1110" />
+        <di:waypoint x="1580" y="1110" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_F06_good" bpmnElement="F06_good" bioc:stroke="#C65A5A">
+        <di:waypoint x="1100" y="1130" />
+        <di:waypoint x="1140" y="1130" />
+        <di:waypoint x="1140" y="1290" />
+        <di:waypoint x="1320" y="1290" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1040" y="1200" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_F07" bpmnElement="F07" bioc:stroke="#C65A5A">
+        <di:waypoint x="1520" y="1290" />
+        <di:waypoint x="1580" y="1290" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_F08" bpmnElement="F08" bioc:stroke="#C65A5A">
+        <di:waypoint x="1780" y="1290" />
+        <di:waypoint x="1820" y="1290" />
+        <di:waypoint x="1820" y="910" />
+        <di:waypoint x="1840" y="910" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_F09" bpmnElement="F09" bioc:stroke="#C65A5A">
+        <di:waypoint x="2040" y="930" />
+        <di:waypoint x="2060" y="930" />
+        <di:waypoint x="2060" y="960" />
+        <di:waypoint x="2200" y="960" />
+        <di:waypoint x="2200" y="910" />
+        <di:waypoint x="2160" y="910" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_F10_correct" bpmnElement="F10_correct" bioc:stroke="#C65A5A">
+        <di:waypoint x="2140" y="890" />
+        <di:waypoint x="2340" y="890" />
+        <di:waypoint x="2340" y="940" />
+        <di:waypoint x="2360" y="940" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2170" y="854" width="140" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_F11" bpmnElement="F11" bioc:stroke="#C65A5A">
+        <di:waypoint x="2560" y="940" />
+        <di:waypoint x="2600" y="940" />
+        <di:waypoint x="2600" y="1130" />
+        <di:waypoint x="2620" y="1130" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_F12" bpmnElement="F12" bioc:stroke="#C65A5A">
+        <di:waypoint x="2720" y="1180" />
+        <di:waypoint x="2720" y="1220" />
+        <di:waypoint x="1940" y="1220" />
+        <di:waypoint x="1940" y="980" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_F13_exclude" bpmnElement="F13_exclude" bioc:stroke="#C65A5A">
+        <di:waypoint x="2140" y="930" />
+        <di:waypoint x="2180" y="930" />
+        <di:waypoint x="2180" y="1200" />
+        <di:waypoint x="2840" y="1200" />
+        <di:waypoint x="2840" y="680" />
+        <di:waypoint x="2340" y="680" />
+        <di:waypoint x="2340" y="610" />
+        <di:waypoint x="2360" y="610" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2192" y="1050" width="140" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_F14" bpmnElement="F14" bioc:stroke="#C65A5A">
+        <di:waypoint x="2560" y="610" />
+        <di:waypoint x="2860" y="610" />
+        <di:waypoint x="2860" y="1220" />
+        <di:waypoint x="2600" y="1220" />
+        <di:waypoint x="2600" y="1290" />
+        <di:waypoint x="2620" y="1290" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_F15" bpmnElement="F15" bioc:stroke="#C65A5A">
+        <di:waypoint x="2720" y="1340" />
+        <di:waypoint x="2720" y="1360" />
+        <di:waypoint x="1920" y="1360" />
+        <di:waypoint x="1920" y="1000" />
+        <di:waypoint x="1940" y="1000" />
+        <di:waypoint x="1940" y="980" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_F16_confirm" bpmnElement="F16_confirm" bioc:stroke="#C65A5A">
+        <di:waypoint x="2130" y="880" />
+        <di:waypoint x="2130" y="450" />
+        <di:waypoint x="2360" y="450" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1998" y="650" width="120" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_F17" bpmnElement="F17" bioc:stroke="#C65A5A">
+        <di:waypoint x="2560" y="450" />
+        <di:waypoint x="3100" y="450" />
+        <di:waypoint x="3100" y="1380" />
+        <di:waypoint x="2720" y="1380" />
+        <di:waypoint x="2720" y="1400" />
+        <di:waypoint x="2620" y="1400" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_F18_no" bpmnElement="F18_no" bioc:stroke="#C65A5A">
+        <di:waypoint x="2600" y="1380" />
+        <di:waypoint x="2700" y="1380" />
+        <di:waypoint x="2700" y="1360" />
+        <di:waypoint x="2860" y="1360" />
+        <di:waypoint x="2860" y="1290" />
+        <di:waypoint x="2880" y="1290" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2740" y="1400" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_F19_loop" bpmnElement="F19_loop" bioc:stroke="#C65A5A">
+        <di:waypoint x="2980" y="1340" />
+        <di:waypoint x="2980" y="1360" />
+        <di:waypoint x="3260" y="1360" />
+        <di:waypoint x="3260" y="1700" />
+        <di:waypoint x="1900" y="1700" />
+        <di:waypoint x="1900" y="1000" />
+        <di:waypoint x="1940" y="1000" />
+        <di:waypoint x="1940" y="980" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_F20_yes" bpmnElement="F20_yes" bioc:stroke="#C65A5A">
+        <di:waypoint x="2600" y="1420" />
+        <di:waypoint x="2700" y="1420" />
+        <di:waypoint x="2700" y="1480" />
+        <di:waypoint x="3120" y="1480" />
+        <di:waypoint x="3120" y="1200" />
+        <di:waypoint x="2860" y="1200" />
+        <di:waypoint x="2860" y="1130" />
+        <di:waypoint x="2880" y="1130" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2960" y="1390" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_F21" bpmnElement="F21" bioc:stroke="#C65A5A">
+        <di:waypoint x="3080" y="1130" />
+        <di:waypoint x="3120" y="1130" />
+        <di:waypoint x="3120" y="1110" />
+        <di:waypoint x="3140" y="1110" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_F22_cancel" bpmnElement="F22_cancel" bioc:stroke="#C65A5A">
+        <di:waypoint x="2130" y="940" />
+        <di:waypoint x="2130" y="1500" />
+        <di:waypoint x="3220" y="1500" />
+        <di:waypoint x="3220" y="390" />
+        <di:waypoint x="2340" y="390" />
+        <di:waypoint x="2340" y="290" />
+        <di:waypoint x="2360" y="290" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3108" y="935" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_F23" bpmnElement="F23" bioc:stroke="#C65A5A">
+        <di:waypoint x="2560" y="290" />
+        <di:waypoint x="3240" y="290" />
+        <di:waypoint x="3240" y="1540" />
+        <di:waypoint x="2600" y="1540" />
+        <di:waypoint x="2600" y="1610" />
+        <di:waypoint x="2620" y="1610" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_F24" bpmnElement="F24" bioc:stroke="#C65A5A">
+        <di:waypoint x="2820" y="1610" />
+        <di:waypoint x="2840" y="1610" />
+        <di:waypoint x="2840" y="1680" />
+        <di:waypoint x="2580" y="1680" />
+        <di:waypoint x="2580" y="1520" />
+        <di:waypoint x="2860" y="1520" />
+        <di:waypoint x="2860" y="1430" />
+        <di:waypoint x="2880" y="1430" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_F25_finish" bpmnElement="F25_finish" bioc:stroke="#C65A5A">
+        <di:waypoint x="2100" y="910" />
+        <di:waypoint x="2060" y="910" />
+        <di:waypoint x="2060" y="750" />
+        <di:waypoint x="2360" y="750" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1848" y="810" width="200" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

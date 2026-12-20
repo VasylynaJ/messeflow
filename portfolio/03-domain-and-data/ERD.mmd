@@ -1,0 +1,101 @@
+# MesseFlow — Entity Relationship Diagram
+
+**Source:** JPA `@Entity`, `@Table` and association mappings in the current backend. All financial examples are synthetic.
+
+```mermaid
+erDiagram
+    exhibitions {
+        bigint id PK
+        varchar name
+        varchar code UK
+        boolean demo_exhibition
+        boolean financial_data_synthetic
+    }
+    revenues {
+        bigint id PK
+        bigint exhibition_id FK
+        bigint original_revenue_id FK "nullable self-reference"
+        text transaction_id
+        numeric amount
+        varchar status
+    }
+    operating_expenses {
+        bigint id PK
+        bigint exhibition_id FK
+        bigint original_expense_id FK "nullable self-reference"
+        text transaction_id
+        numeric amount
+        varchar status
+    }
+    financial_plans {
+        bigint id PK
+        bigint exhibition_id FK
+        varchar plan_id
+        numeric planned_revenue
+        numeric planned_operating_expenses
+        numeric planned_operating_profit
+        varchar status
+    }
+    import_batch {
+        bigint id PK
+        bigint exhibition_id FK "nullable"
+        varchar exhibition_code
+        varchar status
+    }
+    import_row {
+        bigint id PK
+        bigint batch_id FK
+        varchar type
+        varchar status
+        bigint persisted_record_id "polymorphic value; no FK mapping"
+    }
+    expense_allocations {
+        bigint id PK
+        bigint operating_expense_id FK
+        int revision_number
+        varchar status
+    }
+    expense_allocation_portions {
+        bigint id PK
+        bigint allocation_id FK
+        bigint exhibition_id FK
+        numeric driver_value
+        numeric allocated_amount
+    }
+    expense_period_distributions {
+        bigint id PK
+        bigint operating_expense_id FK
+        int revision_number
+        varchar status
+    }
+    expense_period_portions {
+        bigint id PK
+        bigint distribution_id FK
+        date period_start
+        date period_end
+        numeric allocated_amount
+    }
+
+    exhibitions ||--o{ revenues : "exhibition_id"
+    revenues o|--o{ revenues : "original_revenue_id"
+    exhibitions ||--o{ operating_expenses : "exhibition_id"
+    operating_expenses o|--o{ operating_expenses : "original_expense_id"
+    exhibitions ||--o{ financial_plans : "exhibition_id"
+    exhibitions o|--o{ import_batch : "exhibition_id"
+    import_batch ||--o{ import_row : "batch_id"
+    operating_expenses ||--o{ expense_allocations : "operating_expense_id"
+    expense_allocations ||--o{ expense_allocation_portions : "allocation_id"
+    exhibitions ||--o{ expense_allocation_portions : "exhibition_id"
+    operating_expenses ||--o{ expense_period_distributions : "operating_expense_id"
+    expense_period_distributions ||--o{ expense_period_portions : "distribution_id"
+```
+
+## Relationship notes
+
+- All ten tables use generated identity primary keys. `exhibitions.code` is unique. Revenue and Operating Expense transaction identity is unique within an exhibition using the mapped `(exhibition_id, transaction_id_key)` constraint; a plan uses `(exhibition_id, plan_id)`.
+- Revenue and Operating Expense each have an optional self-reference for an original transaction. Financial records and plans point to their owning Exhibition through non-null foreign keys.
+- An import batch may point to an Exhibition; an import row must point to its batch. `persisted_record_id` is not mapped as a foreign key because the row can refer to different financial entity types.
+- Shared allocation portions reference both an allocation revision and an Exhibition. Period portions reference a period distribution; their dates do not reference another table.
+- No direct Revenue-to-Plan, Revenue-to-OPEX, or ImportRow-to-financial-record foreign key is mapped. Do not infer additional relationships from business use.
+
+The diagram lists mapped relationships only. It does not assert database constraints beyond those visible in the entity mappings.

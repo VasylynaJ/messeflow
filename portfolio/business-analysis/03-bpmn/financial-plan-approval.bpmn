@@ -1,0 +1,229 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bioc="http://bpmn.io/schema/bpmn/biocolor/1.0" xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_Plan" targetNamespace="https://messeflow.example/portfolio/bpmn" exporter="bpmn-js (https://demo.bpmn.io)" exporterVersion="18.33.1">
+  <bpmn:collaboration id="Collaboration_Plan">
+    <bpmn:participant id="Pool_Plan" name="Financial Plan approval" processRef="Process_Plan" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_Plan" name="Approve imported Financial Plan" isExecutable="false">
+    <bpmn:documentation>Imported plans begin in Draft. The public workflow exposes a Draft-to-Approved transition only. No approver identity, role permission, notification or authentication is implemented; actor assignment is assumed for this model.</bpmn:documentation>
+    <bpmn:laneSet id="Lanes_Plan">
+      <bpmn:lane id="Lane_Plan_System" name="MesseFlow Financial Plan service">
+        <bpmn:flowNodeRef>P_Load</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P_Exists</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P_NotFound</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P_State</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P_IsDraft</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P_Conflict</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P_Approve</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Plan_User" name="Plan reviewer / approver (role assumed)">
+        <bpmn:flowNodeRef>P_Start</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P_Review</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P_EndAlready</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P_Request</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P_EndApproved</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P_EndRejected</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="P_Start" name="Plan review initiated" />
+    <bpmn:userTask id="P_Review" name="Review plan period, planned values and current status" />
+    <bpmn:serviceTask id="P_Load" name="Load Financial Plan" />
+    <bpmn:exclusiveGateway id="P_Exists" name="Plan exists?" />
+    <bpmn:serviceTask id="P_NotFound" name="Return 404 Not Found" />
+    <bpmn:exclusiveGateway id="P_State" name="Current plan state?" />
+    <bpmn:endEvent id="P_EndAlready" name="Already Approved or otherwise not Draft; do not repeat transition" />
+    <bpmn:userTask id="P_Request" name="Request approval" />
+    <bpmn:serviceTask id="P_IsDraft" name="Validate current state is DRAFT" />
+    <bpmn:serviceTask id="P_Conflict" name="Return conflict for invalid/repeated transition" />
+    <bpmn:serviceTask id="P_Approve" name="Set plan status APPROVED and approval timestamp" />
+    <bpmn:endEvent id="P_EndApproved" name="Plan is Approved and can be considered by analytics matching rules" />
+    <bpmn:endEvent id="P_EndRejected" name="No plan state change" />
+    <bpmn:sequenceFlow id="PF01" sourceRef="P_Start" targetRef="P_Review" />
+    <bpmn:sequenceFlow id="PF02" sourceRef="P_Review" targetRef="P_Load" />
+    <bpmn:sequenceFlow id="PF03" sourceRef="P_Load" targetRef="P_Exists" />
+    <bpmn:sequenceFlow id="PF04_yes" name="Yes" sourceRef="P_Exists" targetRef="P_State" />
+    <bpmn:sequenceFlow id="PF05_no" name="No" sourceRef="P_Exists" targetRef="P_NotFound" />
+    <bpmn:sequenceFlow id="PF06" sourceRef="P_NotFound" targetRef="P_EndRejected" />
+    <bpmn:sequenceFlow id="PF07_draft" name="DRAFT" sourceRef="P_State" targetRef="P_Request" />
+    <bpmn:sequenceFlow id="PF08_notdraft" name="APPROVED or other state" sourceRef="P_State" targetRef="P_EndAlready" />
+    <bpmn:sequenceFlow id="PF09" sourceRef="P_Request" targetRef="P_IsDraft" />
+    <bpmn:sequenceFlow id="PF10_yes" name="Yes" sourceRef="P_IsDraft" targetRef="P_Approve" />
+    <bpmn:sequenceFlow id="PF11_no" name="No" sourceRef="P_IsDraft" targetRef="P_Conflict" />
+    <bpmn:sequenceFlow id="PF12" sourceRef="P_Conflict" targetRef="P_EndRejected" />
+    <bpmn:sequenceFlow id="PF13" sourceRef="P_Approve" targetRef="P_EndApproved" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_Rebuilt">
+    <bpmndi:BPMNPlane id="BPMNPlane_Rebuilt" bpmnElement="Collaboration_Plan">
+      <bpmndi:BPMNShape id="DI_Pool_Plan" bpmnElement="Pool_Plan" isHorizontal="true" bioc:stroke="#C9CDD3" bioc:fill="#F7F8FA">
+        <dc:Bounds x="160" y="80" width="2580" height="1120" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_Lane_Plan_System" bpmnElement="Lane_Plan_System" isHorizontal="true" bioc:stroke="#C9CDD3" bioc:fill="#F7F8FA">
+        <dc:Bounds x="160" y="680" width="2580" height="440" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_Lane_Plan_User" bpmnElement="Lane_Plan_User" isHorizontal="true" bioc:stroke="#C9CDD3" bioc:fill="#F7F8FA">
+        <dc:Bounds x="160" y="80" width="2580" height="600" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_P_Start" bpmnElement="P_Start" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="280" y="560" width="60" height="60" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="282" y="620" width="57" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_P_Review" bpmnElement="P_Review" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="540" y="560" width="200" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_P_Load" bpmnElement="P_Load" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="800" y="760" width="200" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_P_Exists" bpmnElement="P_Exists" isMarkerVisible="true" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="1060" y="760" width="60" height="60" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1060" y="820" width="60" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_P_NotFound" bpmnElement="P_NotFound" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="1320" y="920" width="200" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_P_State" bpmnElement="P_State" isMarkerVisible="true" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="1320" y="760" width="60" height="60" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1320" y="820" width="61" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_P_EndAlready" bpmnElement="P_EndAlready" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="1580" y="400" width="60" height="60" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1566" y="460" width="88" height="53" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_P_Request" bpmnElement="P_Request" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="1580" y="560" width="200" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_P_IsDraft" bpmnElement="P_IsDraft" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="1840" y="760" width="200" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_P_Conflict" bpmnElement="P_Conflict" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="2100" y="920" width="200" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_P_Approve" bpmnElement="P_Approve" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="2100" y="760" width="200" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_P_EndApproved" bpmnElement="P_EndApproved" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="2360" y="560" width="60" height="60" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2348" y="620" width="84" height="66" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DI_P_EndRejected" bpmnElement="P_EndRejected" bioc:stroke="#D94A4A" bioc:fill="#F8CACA">
+        <dc:Bounds x="1580" y="230" width="60" height="60" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1577" y="246" width="65" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="DI_PF01" bpmnElement="PF01" bioc:stroke="#C65A5A">
+        <di:waypoint x="340" y="590" />
+        <di:waypoint x="360" y="590" />
+        <di:waypoint x="360" y="610" />
+        <di:waypoint x="540" y="610" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_PF02" bpmnElement="PF02" bioc:stroke="#C65A5A">
+        <di:waypoint x="740" y="610" />
+        <di:waypoint x="780" y="610" />
+        <di:waypoint x="780" y="810" />
+        <di:waypoint x="800" y="810" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_PF03" bpmnElement="PF03" bioc:stroke="#C65A5A">
+        <di:waypoint x="1000" y="810" />
+        <di:waypoint x="1020" y="810" />
+        <di:waypoint x="1020" y="840" />
+        <di:waypoint x="1160" y="840" />
+        <di:waypoint x="1160" y="790" />
+        <di:waypoint x="1120" y="790" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_PF04_yes" bpmnElement="PF04_yes" bioc:stroke="#C65A5A">
+        <di:waypoint x="1100" y="770" />
+        <di:waypoint x="1140" y="770" />
+        <di:waypoint x="1140" y="740" />
+        <di:waypoint x="1420" y="740" />
+        <di:waypoint x="1420" y="790" />
+        <di:waypoint x="1380" y="790" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1230" y="704" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_PF05_no" bpmnElement="PF05_no" bioc:stroke="#C65A5A">
+        <di:waypoint x="1100" y="810" />
+        <di:waypoint x="1140" y="810" />
+        <di:waypoint x="1140" y="970" />
+        <di:waypoint x="1320" y="970" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1040" y="853" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_PF06" bpmnElement="PF06" bioc:stroke="#C65A5A">
+        <di:waypoint x="1520" y="970" />
+        <di:waypoint x="1540" y="970" />
+        <di:waypoint x="1540" y="260" />
+        <di:waypoint x="1580" y="260" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_PF07_draft" bpmnElement="PF07_draft" bioc:stroke="#C65A5A">
+        <di:waypoint x="1360" y="770" />
+        <di:waypoint x="1400" y="770" />
+        <di:waypoint x="1400" y="220" />
+        <di:waypoint x="1660" y="220" />
+        <di:waypoint x="1660" y="540" />
+        <di:waypoint x="1560" y="540" />
+        <di:waypoint x="1560" y="610" />
+        <di:waypoint x="1580" y="610" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1288" y="480" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_PF08_notdraft" bpmnElement="PF08_notdraft" bioc:stroke="#C65A5A">
+        <di:waypoint x="1360" y="810" />
+        <di:waypoint x="1520" y="810" />
+        <di:waypoint x="1520" y="430" />
+        <di:waypoint x="1580" y="430" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1200" y="610" width="180" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_PF09" bpmnElement="PF09" bioc:stroke="#C65A5A">
+        <di:waypoint x="1780" y="610" />
+        <di:waypoint x="1820" y="610" />
+        <di:waypoint x="1820" y="810" />
+        <di:waypoint x="1840" y="810" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_PF10_yes" bpmnElement="PF10_yes" bioc:stroke="#C65A5A">
+        <di:waypoint x="2040" y="810" />
+        <di:waypoint x="2100" y="810" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2020" y="720" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_PF11_no" bpmnElement="PF11_no" bioc:stroke="#C65A5A">
+        <di:waypoint x="2040" y="830" />
+        <di:waypoint x="2060" y="830" />
+        <di:waypoint x="2060" y="970" />
+        <di:waypoint x="2100" y="970" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1948" y="890" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_PF12" bpmnElement="PF12" bioc:stroke="#C65A5A">
+        <di:waypoint x="2200" y="1020" />
+        <di:waypoint x="2200" y="1040" />
+        <di:waypoint x="2440" y="1040" />
+        <di:waypoint x="2440" y="320" />
+        <di:waypoint x="1560" y="320" />
+        <di:waypoint x="1560" y="260" />
+        <di:waypoint x="1580" y="260" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DI_PF13" bpmnElement="PF13" bioc:stroke="#C65A5A">
+        <di:waypoint x="2300" y="810" />
+        <di:waypoint x="2320" y="810" />
+        <di:waypoint x="2320" y="590" />
+        <di:waypoint x="2360" y="590" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
